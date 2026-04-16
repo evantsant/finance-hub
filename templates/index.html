@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bull Beats Bear</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="logo">
+      <div class="logo-main">Bull Beats Bear</div>
+      <div class="logo-sub">BBB Market Hub</div>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+      <button class="nav-btn" data-view="stock">Stock Lookup</button>
+      <button class="nav-btn" data-view="movers">Market Movers</button>
+      <button class="nav-btn" data-view="radar">Market Radar</button>
+      <button class="nav-btn" data-view="news">News</button>
+      <button class="nav-btn" data-view="watchlist">Watchlist</button>
+      <button class="nav-btn" data-view="learn">Learn</button>
+    </nav>
+
+    <!-- Watchlist mini -->
+    <div id="sidebar-watchlist">
+      <div class="section-label">My Watchlist</div>
+      <div id="sidebar-watchlist-items"></div>
+      <div class="watchlist-add-row">
+        <input id="sidebar-add-input" type="text" placeholder="Add ticker..." />
+        <button id="sidebar-add-btn">+</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main id="main">
+
+    <!-- ═══════════════════════════════════════════
+         Dashboard
+    ═══════════════════════════════════════════ -->
+    <section id="view-dashboard" class="view active">
+
+      <!-- Market Indices Bar -->
+      <div id="indices-bar" class="indices-bar">
+        <div class="indices-loading">Loading market data…</div>
+      </div>
+
+      <!-- Row 1: Movers + News -->
+      <div class="dash-section-hd">
+        <span>Today's Overview</span>
+        <span id="dash-last-updated" class="dash-last-updated"></span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title">Top Movers</span>
+            <div class="dash-mover-toggle">
+              <button class="dmt-btn active" data-side="gainers">Gainers</button>
+              <button class="dmt-btn" data-side="losers">Losers</button>
+            </div>
+          </div>
+          <div id="dash-movers-loading" class="loading">Loading market movers...</div>
+          <div id="dash-movers-content" style="display:none">
+            <div id="dash-mover-panel-gainers" class="dash-mover-panel active">
+              <div id="dash-gainers"></div>
+            </div>
+            <div id="dash-mover-panel-losers" class="dash-mover-panel">
+              <div id="dash-losers"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title">Market Headlines</span>
+            <a class="card-link" onclick="navToNews()">All News →</a>
+          </div>
+          <div id="dash-news-loading" class="loading">Loading news...</div>
+          <div id="dash-news-content"></div>
+        </div>
+      </div>
+
+      <!-- Row 2: Radar Spotlight -->
+      <div class="dash-section-hd">
+        <span>Radar Spotlight <span class="dash-section-sub">— stocks with active signals</span></span>
+        <a class="card-link" onclick="navToRadar()">Full Radar →</a>
+      </div>
+      <div id="dash-radar-loading" class="loading">Scanning signals…</div>
+      <div id="dash-radar-grid" class="dash-radar-grid" style="display:none"></div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         Stock Lookup
+    ═══════════════════════════════════════════ -->
+    <section id="view-stock" class="view">
+      <h1>Stock Lookup</h1>
+      <div class="search-row">
+        <div class="search-wrap">
+          <input id="stock-input" type="text" placeholder="Search by name or ticker (e.g. Microsoft, NVDA)" autocomplete="off" />
+          <div id="stock-autocomplete" class="autocomplete-dropdown" style="display:none"></div>
+        </div>
+        <button id="stock-search-btn">Search</button>
+      </div>
+      <div id="stock-result"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         Market Movers
+    ═══════════════════════════════════════════ -->
+    <section id="view-movers" class="view">
+      <h1>Market Movers</h1>
+      <p class="subtitle">Click any row to pull up the full stock page.</p>
+      <div class="mover-tabs">
+        <button class="mover-tab gain-tab active" data-movertab="gainers">Top Gainers</button>
+        <button class="mover-tab loss-tab" data-movertab="losers">Top Losers</button>
+        <button class="mover-tab vol-tab" data-movertab="volume">Volume Leaders</button>
+      </div>
+      <div id="movers-loading" class="loading">Loading market data...</div>
+      <div id="movers-content" style="display:none">
+        <div id="mover-panel-gainers" class="mover-panel active"></div>
+        <div id="mover-panel-losers" class="mover-panel"></div>
+        <div id="mover-panel-volume" class="mover-panel"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         Market Radar
+    ═══════════════════════════════════════════ -->
+    <section id="view-radar" class="view">
+      <h1>Market Radar</h1>
+      <p class="subtitle">Stocks flagged for potential movement — based on beta, earnings proximity, and intraday action.</p>
+      <div id="radar-loading" class="loading">Scanning market signals…</div>
+      <div id="radar-content" style="display:none">
+        <div class="radar-legend">
+          <span class="radar-legend-item earn">📅 Upcoming Earnings</span>
+          <span class="radar-legend-item beta">⚡ High Beta</span>
+          <span class="radar-legend-item mover">📈 Big Mover Today</span>
+        </div>
+        <div id="radar-grid" class="radar-grid"></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         News
+    ═══════════════════════════════════════════ -->
+    <section id="view-news" class="view">
+      <h1>News Feed</h1>
+      <p class="subtitle">Pick a sector below, or type anything in the search bar.</p>
+
+      <!-- Sector button grid -->
+      <div class="news-sector-grid">
+        <button class="nsg-btn active" data-query="market moving news stocks economy today">
+          <span class="nsg-icon">🌐</span>
+          <span class="nsg-label">All Markets</span>
+        </button>
+        <button class="nsg-btn" data-query="technology stocks earnings AI semiconductors chips">
+          <span class="nsg-icon">💻</span>
+          <span class="nsg-label">Technology</span>
+        </button>
+        <button class="nsg-btn" data-query="banking finance stocks Wall Street earnings">
+          <span class="nsg-icon">🏦</span>
+          <span class="nsg-label">Finance</span>
+        </button>
+        <button class="nsg-btn" data-query="healthcare pharma biotech FDA drug approval">
+          <span class="nsg-icon">💊</span>
+          <span class="nsg-label">Healthcare</span>
+        </button>
+        <button class="nsg-btn" data-query="energy oil gas stocks OPEC crude prices">
+          <span class="nsg-icon">⚡</span>
+          <span class="nsg-label">Energy</span>
+        </button>
+        <button class="nsg-btn" data-query="consumer retail spending stocks earnings">
+          <span class="nsg-icon">🛒</span>
+          <span class="nsg-label">Consumer</span>
+        </button>
+        <button class="nsg-btn" data-query="industrial manufacturing defense aerospace stocks">
+          <span class="nsg-icon">🏭</span>
+          <span class="nsg-label">Industrials</span>
+        </button>
+        <button class="nsg-btn" data-query="real estate REIT housing mortgage market">
+          <span class="nsg-icon">🏠</span>
+          <span class="nsg-label">Real Estate</span>
+        </button>
+        <button class="nsg-btn" data-query="cryptocurrency bitcoin ethereum crypto blockchain">
+          <span class="nsg-icon">₿</span>
+          <span class="nsg-label">Crypto</span>
+        </button>
+        <button class="nsg-btn" data-query="Federal Reserve interest rates inflation CPI economy recession">
+          <span class="nsg-icon">📊</span>
+          <span class="nsg-label">Macro</span>
+        </button>
+      </div>
+
+      <!-- Custom search -->
+      <div class="news-custom-search">
+        <input id="news-input" type="text" placeholder="Custom search: ticker, topic, event — e.g. NVDA earnings, tariffs…" value="" />
+        <button id="news-search-btn">Search</button>
+      </div>
+
+      <div id="news-results"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         Watchlist
+    ═══════════════════════════════════════════ -->
+    <section id="view-watchlist" class="view">
+      <h1>Watchlist</h1>
+      <div class="search-row">
+        <input id="wl-add-input" type="text" placeholder="Add ticker..." />
+        <button id="wl-add-btn">Add</button>
+      </div>
+      <div id="watchlist-table-wrap"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════
+         Learn
+    ═══════════════════════════════════════════ -->
+    <section id="view-learn" class="view">
+      <h1>Investor Learning Center</h1>
+      <p class="subtitle">Build your foundation — key metrics, market concepts, and strategies explained clearly.</p>
+      <div class="learn-tabs">
+        <button class="learn-tab active" data-learn="metrics">📊 Key Metrics</button>
+        <button class="learn-tab" data-learn="markets">📈 Reading the Market</button>
+        <button class="learn-tab" data-learn="fundamentals">🏦 Investing Fundamentals</button>
+        <button class="learn-tab" data-learn="strategy">🎯 Risk & Strategy</button>
+      </div>
+      <div id="learn-content"></div>
+    </section>
+
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
