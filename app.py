@@ -876,6 +876,29 @@ def get_news():
     except Exception as e:
         return jsonify({"error": str(e), "articles": []})
 
+# --- Batch quote lookup (used by localStorage watchlist) ---
+
+@app.route("/api/quotes")
+def get_quotes():
+    raw = request.args.get("tickers", "")
+    tickers = [t.strip().upper() for t in raw.split(",") if t.strip()][:30]
+    results = []
+    for sym in tickers:
+        try:
+            info = yf.Ticker(sym).info
+            results.append({
+                "symbol":     sym,
+                "name":       info.get("longName") or info.get("shortName", sym),
+                "price":      info.get("currentPrice") or info.get("regularMarketPrice"),
+                "change":     info.get("regularMarketChange"),
+                "change_pct": info.get("regularMarketChangePercent"),
+            })
+        except Exception:
+            results.append({"symbol": sym, "name": sym, "price": None,
+                            "change": None, "change_pct": None})
+    return jsonify(sanitize(results))
+
+
 # --- Watchlist endpoints ---
 
 @app.route("/api/watchlist", methods=["GET"])

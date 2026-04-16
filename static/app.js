@@ -1470,19 +1470,54 @@ async function loadNews(query) {
 }
 
 // ---------------------------------------------------------------------------
-// Watchlist
+// Watchlist — stored in localStorage (personal to each browser/user)
 // ---------------------------------------------------------------------------
+
+const WL_KEY = "bbb_watchlist";   // localStorage key
+
+function wlLoad() {
+  try { return JSON.parse(localStorage.getItem(WL_KEY) || "[]"); }
+  catch { return []; }
+}
+
+function wlSave(tickers) {
+  localStorage.setItem(WL_KEY, JSON.stringify(tickers));
+}
+
+function wlAdd(ticker) {
+  ticker = ticker.toUpperCase().trim();
+  if (!ticker) return false;
+  const list = wlLoad();
+  if (list.includes(ticker)) return false;
+  list.push(ticker);
+  wlSave(list);
+  return true;
+}
+
+function wlRemove(ticker) {
+  wlSave(wlLoad().filter(t => t !== ticker.toUpperCase()));
+}
+
+// Fetch live prices for an array of tickers from the server
+async function fetchQuotes(tickers) {
+  if (!tickers.length) return [];
+  try {
+    return await fetchJSON(`/api/quotes?tickers=${tickers.join(",")}`);
+  } catch { return tickers.map(t => ({ symbol: t, name: t, price: null, change: null, change_pct: null })); }
+}
 
 async function loadWatchlist() {
   const el = document.getElementById("watchlist-table-wrap");
-  el.innerHTML = `<div class="loading">Loading watchlist...</div>`;
-  try {
-    const data = await fetchJSON("/api/watchlist");
-    renderWatchlistTable(data);
-    renderSidebarWatchlist(data);
-  } catch {
-    el.innerHTML = `<div class="error-msg">Failed to load watchlist.</div>`;
+  const tickers = wlLoad();
+  if (!tickers.length) {
+    el.innerHTML = `<div class="loading">Your watchlist is empty. Add tickers above.</div>`;
+    renderSidebarWatchlist([]);
+    return;
   }
+  el.innerHTML = `<div class="loading">Loading watchlist…</div>`;
+  const items = await fetchQuotes(tickers);
+  renderWatchlistTable(items);
+  renderSidebarWatchlist(items);
 }
 
 function renderWatchlistTable(items) {
@@ -1501,8 +1536,8 @@ function renderWatchlistTable(items) {
           ${items.map(i => {
             const chg = i.change != null ? i.change.toFixed(2) : "—";
             const pct = i.change_pct != null ? i.change_pct.toFixed(2) : null;
-            const cls = i.change >= 0 ? "gain" : "loss";
-            const sign = i.change >= 0 ? "+" : "";
+            const cls = (i.change || 0) >= 0 ? "gain" : "loss";
+            const sign = (i.change || 0) >= 0 ? "+" : "";
             return `<tr>
               <td class="sym" onclick="lookupStock('${i.symbol}')">${i.symbol}</td>
               <td onclick="lookupStock('${i.symbol}')">${i.name || "—"}</td>
@@ -1519,7 +1554,10 @@ function renderWatchlistTable(items) {
 
 function renderSidebarWatchlist(items) {
   const el = document.getElementById("sidebar-watchlist-items");
-  if (!items.length) { el.innerHTML = `<div style="color:var(--text2);font-size:12px;padding:4px 8px;">Empty</div>`; return; }
+  if (!items.length) {
+    el.innerHTML = `<div style="color:var(--text2);font-size:12px;padding:4px 8px;">Empty</div>`;
+    return;
+  }
   el.innerHTML = items.map(i => {
     const pct = i.change_pct != null ? i.change_pct.toFixed(2) : null;
     const cls = (i.change_pct || 0) >= 0 ? "gain" : "loss";
@@ -1532,22 +1570,20 @@ function renderSidebarWatchlist(items) {
 }
 
 async function addToWatchlist(ticker) {
-  ticker = ticker.toUpperCase().trim();
-  if (!ticker) return;
-  await fetchJSON("/api/watchlist", { method: "POST", body: JSON.stringify({ ticker }), headers: { "Content-Type": "application/json" } });
-  loadWatchlistSilent();
+  if (!wlAdd(ticker)) return;            // already in list or blank
+  await loadWatchlistSilent();           // refresh sidebar prices
 }
 
 async function removeFromWatchlist(ticker) {
-  await fetchJSON(`/api/watchlist/${ticker}`, { method: "DELETE" });
+  wlRemove(ticker);
   loadWatchlist();
 }
 
 async function loadWatchlistSilent() {
-  try {
-    const data = await fetchJSON("/api/watchlist");
-    renderSidebarWatchlist(data);
-  } catch {}
+  const tickers = wlLoad();
+  if (!tickers.length) { renderSidebarWatchlist([]); return; }
+  const items = await fetchQuotes(tickers);
+  renderSidebarWatchlist(items);
 }
 
 document.getElementById("sidebar-add-btn").addEventListener("click", () => {
